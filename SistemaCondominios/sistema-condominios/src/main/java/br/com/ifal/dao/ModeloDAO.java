@@ -88,6 +88,20 @@ public abstract class ModeloDAO<T> {
         
     }
     
+    //Sobrecarga para resolver discrepancia de tipos
+    public String excluir(String codigo) throws SQLException {
+        String sql = "DELETE FROM %s WHERE %s = ?".formatted(getNomeTabela(), getColunaId());
+
+        try (PreparedStatement stmt = conexao.prepareStatement(sql)) {
+            stmt.setString(1, codigo);
+            int linhasAfetadas = stmt.executeUpdate();
+
+            return linhasAfetadas > 0
+                ? "Registro excluído com sucesso!"
+                : "Nenhum registro encontrado.";
+        }
+    }
+    
     protected abstract String getNomeTabela();
     protected abstract String getColunaId();
     protected abstract T criarObjeto(ResultSet rs) throws SQLException;
