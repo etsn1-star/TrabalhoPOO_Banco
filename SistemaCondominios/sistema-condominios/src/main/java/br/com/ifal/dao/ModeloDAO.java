@@ -1,5 +1,103 @@
 package br.com.ifal.dao;
 
-public class ModeloDAO {
+import java.sql.Connection;
+import java.sql.PreparedStatement;
+import java.sql.ResultSet;
+import java.sql.SQLException;
+import java.util.ArrayList;
 
+import br.com.ifal.conexao.Conexao;
+
+public abstract class ModeloDAO<T> {
+
+	protected Connection conexao;
+	
+	public ModeloDAO() throws SQLException {
+	
+		this.conexao = Conexao.conectar();
+		
+		}
+  
+	  public String inserir(T obj) throws SQLException {
+	        try (PreparedStatement stmt = conexao.prepareStatement(getSqlInserir())) {
+	            preencherParametrosInserir(stmt, obj);
+	            int linhas = stmt.executeUpdate();
+	            return linhas > 0 ? "Cadastrado com sucesso!" : "Erro ao cadastrar.";
+	        }
+	    }
+    
+    
+    public ArrayList<T> Listar() throws SQLException{
+    	 ArrayList<T> lista = new ArrayList<>();
+    	 String sql = "SELECT * FROM %s".formatted(getNomeTabela());
+    	
+    	  try (PreparedStatement stmt = conexao.prepareStatement(sql);
+    	             ResultSet rs = stmt.executeQuery()) {
+    		  
+    		  while (rs.next()) {
+                  lista.add(criarObjeto(rs));
+              }
+    }
+    	  
+    	  return lista;
+    	  
+    	 
+	
+	
+    }
+    
+    
+    public String atualizar(T obj) throws SQLException {
+    	
+    	try(PreparedStatement stmt = conexao.prepareStatement(getSqlAtualizar())){
+    		preencherParametrosAtualizar(stmt, obj);
+    		  int linhas = stmt.executeUpdate();
+              return linhas > 0 ? "Atualizado com sucesso!" : "Nenhum registro encontrado para atualizar.";
+    	}
+    	
+    	
+    	
+    }
+    
+    public String excluir(int codigo) throws SQLException {
+        String sql = "DELETE FROM %s WHERE %s = ?".formatted(getNomeTabela(), getColunaId());
+
+        try (PreparedStatement stmt = conexao.prepareStatement(sql)) {
+            stmt.setInt(1, codigo);
+            int linhasAfetadas = stmt.executeUpdate();
+         
+            return linhasAfetadas > 0 ? "Registro excluído com sucesso!"  : "Nenhum registro encontrado com esses códigos.";
+        	   
+           }
+        
+    }
+    
+  //Uma sobrecarga pra resolver a chave composta
+    
+    public String excluir(int codigo1, int codigo2) throws SQLException {
+        String sql = "DELETE FROM %s WHERE %s = ? AND %s = ?".formatted(getNomeTabela(), getColunaId(), getSegundaColunaId());
+
+        try (PreparedStatement stmt = conexao.prepareStatement(sql)) {
+            stmt.setInt(1, codigo1);
+            stmt.setInt(2, codigo2);
+            int linhasAfetadas = stmt.executeUpdate();
+         
+            return linhasAfetadas > 0 ? "Registro excluído com sucesso!"  : "Nenhum registro encontrado com esses códigos.";
+        	   
+           }
+        
+    }
+    
+    protected abstract String getNomeTabela();
+    protected abstract String getColunaId();
+    protected abstract T criarObjeto(ResultSet rs) throws SQLException;
+    protected String getSegundaColunaId() {
+        return null;
+    }
+    protected abstract String getSqlInserir();
+    protected abstract void preencherParametrosInserir(PreparedStatement stmt, T obj) throws SQLException;
+    
+    protected abstract String getSqlAtualizar();
+    protected abstract void preencherParametrosAtualizar(PreparedStatement stmt, T obj) throws SQLException;
+    
 }
