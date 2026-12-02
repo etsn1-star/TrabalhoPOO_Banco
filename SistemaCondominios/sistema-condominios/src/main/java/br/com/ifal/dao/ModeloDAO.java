@@ -29,7 +29,7 @@ public abstract class ModeloDAO<T> {
     
     
 	  //Ler
-    public ArrayList<T> Listar() throws SQLException{
+    public ArrayList<T> listar() throws SQLException{
     	 ArrayList<T> lista = new ArrayList<>();
     	 String sql = "SELECT * FROM %s".formatted(getNomeTabela());
     	
