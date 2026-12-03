@@ -5,13 +5,13 @@ import java.time.LocalDate;
 public class Pessoa {
 
 	    private String cpf;
-	    private int num_apartamento;
-	    private int cod_edificio;
+	    private Integer num_apartamento;
+	    private Integer cod_edificio;
 	    private String nome;
 	    private char sexo;
 	    private LocalDate data_nascimento;
 
-	    public Pessoa(String cpf, int num_apartamento, int cod_edificio,
+	    public Pessoa(String cpf, Integer num_apartamento, Integer cod_edificio,
 	                  String nome, char sexo, LocalDate data_nascimento) {
 	        this.cpf = cpf;
 	        this.num_apartamento = num_apartamento;
@@ -29,19 +29,19 @@ public class Pessoa {
 	        this.cpf = cpf;
 	    }
 
-	    public int getNum_apartamento() {
+	    public Integer getNum_apartamento() {
 	        return num_apartamento;
 	    }
 
-	    public void setNum_apartamento(int num_apartamento) {
+	    public void setNum_apartamento(Integer num_apartamento) {
 	        this.num_apartamento = num_apartamento;
 	    }
 
-	    public int getCod_edificio() {
+	    public Integer getCod_edificio() {
 	        return cod_edificio;
 	    }
 
-	    public void setCod_edificio(int cod_edificio) {
+	    public void setCod_edificio(Integer cod_edificio) {
 	        this.cod_edificio = cod_edificio;
 	    }
 

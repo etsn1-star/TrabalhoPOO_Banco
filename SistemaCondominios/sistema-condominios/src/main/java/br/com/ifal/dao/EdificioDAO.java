@@ -6,7 +6,6 @@ import java.sql.ResultSet;
 import java.sql.SQLException;
 
 import br.com.ifal.modelo.Edificio;
-import br.com.ifal.modelo.Pessoa;
 
 public class EdificioDAO extends ModeloDAO<Edificio>{
 	
@@ -65,6 +64,11 @@ public class EdificioDAO extends ModeloDAO<Edificio>{
 	        stmt.setInt(4, edificio.getCod_edificio());
     }
     
+    @Override
+    protected String getColunaFullText() {
+        return "endereco";
+    }
+
     //Deletar
     @Override
     protected String getColunaId() {

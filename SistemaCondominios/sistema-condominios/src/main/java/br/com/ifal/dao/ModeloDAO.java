@@ -8,119 +8,133 @@ import java.util.ArrayList;
 
 import br.com.ifal.conexao.Conexao;
 
-public abstract class ModeloDAO<T> {
+public abstract class ModeloDAO<T> implements AutoCloseable {
 
-	protected Connection conexao;
-	
-	public ModeloDAO() throws SQLException {
-	
-		this.conexao = Conexao.conectar();
-		
-		}
-  
-	//Inserir
-	  public String inserir(T obj) throws SQLException {
-	        try (PreparedStatement stmt = conexao.prepareStatement(getSqlInserir())) {
-	            preencherParametrosInserir(stmt, obj);
-	            int linhas = stmt.executeUpdate();
-	            return linhas > 0 ? "Cadastrado com sucesso!" : "Erro ao cadastrar.";
-	        }
-	    }
-    
-    
-	  //Ler
-    public ArrayList<T> listar() throws SQLException{
-    	 ArrayList<T> lista = new ArrayList<>();
-    	 String sql = "SELECT * FROM %s".formatted(getNomeTabela());
-    	
-    	  try (PreparedStatement stmt = conexao.prepareStatement(sql);
-    	             ResultSet rs = stmt.executeQuery()) {
-    		  
-    		  while (rs.next()) {
-                  lista.add(criarObjeto(rs));
-              }
+    protected Connection conexao;
+
+    public ModeloDAO() throws SQLException {
+        this.conexao = Conexao.conectar();
     }
-    	  
-    	  return lista;
-    	  
+
+    // Inserir
+    public String inserir(T obj) throws SQLException {
+        try (PreparedStatement stmt = conexao.prepareStatement(getSqlInserir())) {
+            preencherParametrosInserir(stmt, obj);
+            int linhas = stmt.executeUpdate();
+            return linhas > 0 ? "Cadastrado com sucesso!" : "Erro ao cadastrar.";
+        }
     }
-    
-    //Atualizar
+
+    // Ler todos
+    public ArrayList<T> listar() throws SQLException {
+        ArrayList<T> lista = new ArrayList<>();
+        String sql = String.format("SELECT * FROM %s", getNomeTabela());
+
+        try (PreparedStatement stmt = conexao.prepareStatement(sql);
+             ResultSet rs = stmt.executeQuery()) {
+            while (rs.next()) {
+                lista.add(criarObjeto(rs));
+            }
+        }
+        return lista;
+    }
+
+    // Buscar texto usando o índice FULLTEXT definido no SQL.
+    public ArrayList<T> buscarPorTexto(String termo) throws SQLException {
+        if (termo == null || termo.trim().isEmpty()) {
+            throw new IllegalArgumentException("Informe um termo para a pesquisa.");
+        }
+
+        String coluna = getColunaFullText();
+        ArrayList<T> lista = new ArrayList<>();
+        String sql = String.format(
+                "SELECT * FROM %s WHERE MATCH(%s) AGAINST (? IN NATURAL LANGUAGE MODE)",
+                getNomeTabela(), coluna);
+
+        try (PreparedStatement stmt = conexao.prepareStatement(sql)) {
+            stmt.setString(1, termo.trim());
+            try (ResultSet rs = stmt.executeQuery()) {
+                while (rs.next()) {
+                    lista.add(criarObjeto(rs));
+                }
+            }
+        }
+        return lista;
+    }
+
+    // Atualizar
     public String atualizar(T obj) throws SQLException {
-    	
-    	try(PreparedStatement stmt = conexao.prepareStatement(getSqlAtualizar())){
-    		preencherParametrosAtualizar(stmt, obj);
-    		  int linhas = stmt.executeUpdate();
-              return linhas > 0 ? "Atualizado com sucesso!" : "Nenhum registro encontrado para atualizar.";
-    	}
-    	
-    	
-    	
+        try (PreparedStatement stmt = conexao.prepareStatement(getSqlAtualizar())) {
+            preencherParametrosAtualizar(stmt, obj);
+            int linhas = stmt.executeUpdate();
+            return linhas > 0 ? "Atualizado com sucesso!"
+                    : "Nenhum registro encontrado para atualizar.";
+        }
     }
-    
-    //Excluir
-    public String excluir(int codigo) throws SQLException {
-        String sql = "DELETE FROM %s WHERE %s = ?".formatted(getNomeTabela(), getColunaId());
 
+    // Excluir por chave simples numérica
+    public String excluir(int codigo) throws SQLException {
+        String sql = String.format("DELETE FROM %s WHERE %s = ?", getNomeTabela(), getColunaId());
         try (PreparedStatement stmt = conexao.prepareStatement(sql)) {
             stmt.setInt(1, codigo);
             int linhasAfetadas = stmt.executeUpdate();
-         
-            return linhasAfetadas > 0 ? "Registro excluído com sucesso!"  : "Nenhum registro encontrado com esses códigos.";
-        	   
-           }
-        
+            return linhasAfetadas > 0 ? "Registro excluído com sucesso!"
+                    : "Nenhum registro encontrado com esses códigos.";
+        }
     }
-    
-  //Uma sobrecarga pra resolver a chave composta
-    
-    public String excluir(int codigo1, int codigo2) throws SQLException {
-        String sql = "DELETE FROM %s WHERE %s = ? AND %s = ?".formatted(getNomeTabela(), getColunaId(), getSegundaColunaId());
 
+    // Excluir por chave composta
+    public String excluir(int codigo1, int codigo2) throws SQLException {
+        String sql = String.format("DELETE FROM %s WHERE %s = ? AND %s = ?",
+                getNomeTabela(), getColunaId(), getSegundaColunaId());
         try (PreparedStatement stmt = conexao.prepareStatement(sql)) {
             stmt.setInt(1, codigo1);
             stmt.setInt(2, codigo2);
             int linhasAfetadas = stmt.executeUpdate();
-         
-            return linhasAfetadas > 0 ? "Registro excluído com sucesso!"  : "Nenhum registro encontrado com esses códigos.";
-        	   
-           }
-        
+            return linhasAfetadas > 0 ? "Registro excluído com sucesso!"
+                    : "Nenhum registro encontrado com esses códigos.";
+        }
     }
-    
-    //Sobrecarga para resolver discrepancia de tipos
-    public String excluir(String codigo) throws SQLException {
-        String sql = "DELETE FROM %s WHERE %s = ?".formatted(getNomeTabela(), getColunaId());
 
+    // Excluir por chave textual (CPF)
+    public String excluir(String codigo) throws SQLException {
+        String sql = String.format("DELETE FROM %s WHERE %s = ?", getNomeTabela(), getColunaId());
         try (PreparedStatement stmt = conexao.prepareStatement(sql)) {
             stmt.setString(1, codigo);
             int linhasAfetadas = stmt.executeUpdate();
-
-            return linhasAfetadas > 0
-                ? "Registro excluído com sucesso!"
-                : "Nenhum registro encontrado.";
+            return linhasAfetadas > 0 ? "Registro excluído com sucesso!"
+                    : "Nenhum registro encontrado.";
         }
     }
-    
-   
-   
-    
-    //Inserção
+
+    // Fecha a conexão quando o DAO sai do try-with-resources.
+    @Override
+    public void close() throws SQLException {
+        if (conexao != null && !conexao.isClosed()) {
+            conexao.close();
+        }
+    }
+
+    // Inserção
     protected abstract String getSqlInserir();
     protected abstract void preencherParametrosInserir(PreparedStatement stmt, T obj) throws SQLException;
-    
-    //Leitura
+
+    // Leitura
     protected abstract String getNomeTabela();
     protected abstract T criarObjeto(ResultSet rs) throws SQLException;
-    
-    //Atualização
+
+    // Por padrão, tabelas sem FULLTEXT não oferecem esta pesquisa.
+    protected String getColunaFullText() {
+        throw new UnsupportedOperationException("Busca Full-Text não configurada para esta tabela.");
+    }
+
+    // Atualização
     protected abstract String getSqlAtualizar();
     protected abstract void preencherParametrosAtualizar(PreparedStatement stmt, T obj) throws SQLException;
-    
-    //Exclusão
+
+    // Exclusão
     protected abstract String getColunaId();
     protected String getSegundaColunaId() {
         return null;
     }
-    
 }

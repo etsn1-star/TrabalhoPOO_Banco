@@ -1,12 +1,10 @@
 package br.com.ifal.dao;
 
-import java.sql.Date;
 import java.sql.PreparedStatement;
 import java.sql.ResultSet;
 import java.sql.SQLException;
 
 import br.com.ifal.modelo.Apartamento;
-import br.com.ifal.modelo.Pessoa;
 
 public class ApartamentoDAO extends ModeloDAO<Apartamento> {
 	
